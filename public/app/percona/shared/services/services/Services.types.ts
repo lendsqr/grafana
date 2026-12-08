@@ -100,14 +100,13 @@ export interface RemoveServiceBody {
   force: boolean;
 }
 
-export interface ListTypesPayload {
-  service_types?: ServiceType[];
-}
-
 export interface UpdateServiceBody {
   service_id: string;
   environment?: string;
   cluster?: string;
   replication_set?: string;
   external_group?: string;
+  custom_labels?: {
+    values: Record<string, string>;
+  };
 }

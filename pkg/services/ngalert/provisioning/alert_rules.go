@@ -123,6 +123,9 @@ func (service *AlertRuleService) ListAlertRules(ctx context.Context, user identi
 			}
 		}
 		q.NamespaceUIDs = folderUIDs
+		if len(q.NamespaceUIDs) == 0 {
+			return nil, map[string]models.Provenance{}, "", nil
+		}
 	}
 
 	rules, nextToken, err = service.ruleStore.ListAlertRulesPaginated(ctx, &q)
@@ -761,7 +764,13 @@ func (service *AlertRuleService) UpdateAlertRule(ctx context.Context, user ident
 		return models.AlertRule{}, err
 	}
 	if storedProvenance != provenance && storedProvenance != models.ProvenanceNone {
-		return models.AlertRule{}, fmt.Errorf("cannot change provenance from '%s' to '%s'", storedProvenance, provenance)
+		return models.AlertRule{}, errProvenanceMismatch.Build(errutil.TemplateData{
+			Public: map[string]interface{}{
+				"ProvidedProvenance": provenance,
+				"StoredProvenance":   storedProvenance,
+				"Operation":          "update",
+			},
+		})
 	}
 	if rule.NotificationSettings != nil {
 		validator, err := service.nsValidatorProvider.Validator(ctx, rule.OrgID)

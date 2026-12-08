@@ -62,8 +62,9 @@ func (hs *HTTPServer) GetFrontendAssets(c *contextmodel.ReqContext) {
 	keys["version"] = fmt.Sprintf("%x", hash.Sum(nil))
 
 	// Plugin configs
-	plugins := []string{}
-	for _, p := range hs.pluginStore.Plugins(c.Req.Context()) {
+	allPlugins := hs.pluginStore.Plugins(c.Req.Context())
+	plugins := make([]string, 0, len(allPlugins))
+	for _, p := range allPlugins {
 		plugins = append(plugins, fmt.Sprintf("%s@%s", p.Name, p.Info.Version))
 	}
 	keys["plugins"] = sortedHash(plugins, hash)
@@ -300,10 +301,8 @@ func (hs *HTTPServer) getFrontendSettings(c *contextmodel.ReqContext) (*dtos.Fro
 			EnabledFeatures: hs.License.EnabledFeatures(),
 		},
 
-		FeatureToggles:   featureToggles,
-		AnonymousEnabled: hs.Cfg.Anonymous.Enabled,
-		// @PERCONA: add anonymousOrgRole to the frontend settings
-		AnonymousOrgRole:                    hs.Cfg.Anonymous.OrgRole,
+		FeatureToggles:                      featureToggles,
+		AnonymousEnabled:                    hs.Cfg.Anonymous.Enabled,
 		AnonymousDeviceLimit:                hs.Cfg.Anonymous.DeviceLimit,
 		RendererAvailable:                   hs.RenderService.IsAvailable(c.Req.Context()),
 		RendererVersion:                     hs.RenderService.Version(),
